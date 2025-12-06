@@ -1,0 +1,45 @@
+steps to run:
+1.sudo systemctl status kafka
+sudo systemctl status zookeeper
+
+terminal 1:
+python3 producer.py
+Note: It fetches data and pushes to Kafka every 60–65 seconds.
+
+terminal 2:
+Run using spark-submit:
+spark-submit \
+  --packages org.apache.spark:spark-sql-kafka-0-10_2.12:3.5.3 \
+  consumer_main.py
+This inserts real-time data into MySQL's stock_prices table.
+
+terminal 3:
+Run this to publish alerts to Kafka:
+spark-submit \
+  --packages org.apache.spark:spark-sql-kafka-0-10_2.12:3.5.3 \
+  consumer_alerts.py
+
+Optional: open a sub-terminal to monitor alerts live:
+/usr/local/kafka/bin/kafka-console-consumer.sh \
+  --bootstrap-server localhost:9092 \
+  --topic alerts \
+  --from-beginning
+
+Terminal 4: consumer_aggregates.py (15-min windowed aggregates)
+
+This calculates rolling averages and saves to MySQL:
+spark-submit \
+  --packages org.apache.spark:spark-sql-kafka-0-10_2.12:3.5.3 \
+  consumer_aggregates.py
+
+Bonus Terminal (Optional):
+Use this to run MySQL queries or scripts like:
+python3 batch_query.py
+
+mysql -u dbuser -p
+USE stockdata;
+SELECT * FROM stock_prices ORDER BY timestamp DESC LIMIT 5;
+SELECT * FROM alerts;
+SELECT * FROM aggregates;
+
+
